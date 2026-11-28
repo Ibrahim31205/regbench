@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>datasheet — regbench</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="doc-page">
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <span class="dot"></span>
+      <span>regbench</span>
+      <span class="rev">REV 1.2</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">overview</a>
+      <a href="workbench.html">workbench</a>
+      <a href="datasheet.html" class="active">datasheet</a>
+      <a href="labs.html">labs</a>
+    </nav>
+    <a class="btn btn-primary" href="workbench.html">open workbench &rarr;</a>
+  </header>
+
+  <main class="container">
+    <div class="spec-strip">
+      <span>DOCUMENT: <b>RB8-MCU16 REGISTER REFERENCE</b></span>
+      <span>ENDIANNESS: <b>MSB (BIT 7) &rarr; LSB (BIT 0)</b></span>
+      <span>RESET STATE: <b>ALL 0x00</b></span>
+    </div>
+
+    <div class="section-title">01 / memory-mapped register bitfields <span>addresses follow avr-style io space</span></div>
+
+    <div class="ds-reg">
+      <div class="ds-reg-head"><h3>DDRB &amp; PORTB — Port B Direction &amp; Data Latch</h3><span>ADDR: 0x04 / 0x05 · R/W</span></div>
+      <table class="bit-table">
+        <tr><th>Bit 7</th><th>Bit 6</th><th>Bit 5</th><th>Bit 4</th><th>Bit 3</th><th>Bit 2</th><th>Bit 1</th><th>Bit 0</th></tr>
+        <tr><td class="used">PB7</td><td class="used">PB6</td><td class="used">PB5</td><td class="used">PB4</td><td class="used">PB3</td><td class="used">PB2</td><td class="used">PB1</td><td class="used">PB0</td></tr>
+      </table>
+      <p class="ds-note">Set a bit in <code>DDRB</code> to <code>1</code> to configure that pin as a push-pull output. If <code>DDRB[n] = 0</code>, the pin stays in High-Impedance (<code>Z</code>) regardless of <code>PORTB[n]</code>.</p>
+    </div>
+
+    <div class="ds-reg">
+      <div class="ds-reg-head"><h3>TCCR0 &amp; OCR0A — Timer0 Control &amp; PWM Compare</h3><span>ADDR: 0x24 / 0x27 · R/W</span></div>
+      <table class="bit-table">
+        <tr><th>Bit 7</th><th>Bit 6</th><th>Bit 5</th><th>Bit 4</th><th>Bit 3</th><th>Bit 2</th><th>Bit 1</th><th>Bit 0</th></tr>
+        <tr><td class="unused">—</td><td class="unused">—</td><td class="unused">—</td><td class="unused">—</td><td class="used">PWM</td><td class="used">CS2</td><td class="used">CS1</td><td class="used">CS0</td></tr>
+      </table>
+      <p class="ds-note">Bit 3 (<code>PWM</code>) enables Fast PWM on pin <code>OC0A</code>. Bits <code>CS2:0</code> select the clock prescaler (<code>000</code> stops Timer0). <code>OCR0A</code> (<code>0..255</code>) sets the duty cycle: <code>Duty = OCR0A / 255</code>.</p>
+    </div>
+
+    <div class="ds-reg">
+      <div class="ds-reg-head"><h3>SREG &amp; EIMSK — Interrupt Control</h3><span>ADDR: 0x3F / 0x1D · R/W</span></div>
+      <table class="bit-table">
+        <tr><th>Bit 7</th><th>Bit 6</th><th>Bit 5</th><th>Bit 4</th><th>Bit 3</th><th>Bit 2</th><th>Bit 1</th><th>Bit 0</th></tr>
+        <tr><td class="used">I (SREG)</td><td class="unused">T</td><td class="unused">H</td><td class="unused">S</td><td class="unused">V</td><td class="unused">N</td><td class="used">INT1 (EIMSK)</td><td class="used">INT0 (EIMSK)</td></tr>
+      </table>
+      <p class="ds-note">Rising edges on <code>PD2 (INT0)</code> or <code>PD3 (INT1)</code> jump to <code>ISR(INT0_vect)</code> / <code>ISR(INT1_vect)</code> only when both global enable <code>SREG</code> bit 7 (<code>I</code>) and the corresponding <code>EIMSK</code> mask bit are <code>1</code>.</p>
+    </div>
+
+    <div class="ds-reg">
+      <div class="ds-reg-head"><h3>ADCH / ADCL &amp; UDR0 — Analog &amp; Serial Data</h3><span>ADDR: 0x79, 0x78 (RO) / 0xC6 (R/W)</span></div>
+      <p class="ds-note"><code>ADCH[1:0]</code> and <code>ADCL[7:0]</code> hold the 10-bit result (<code>0..1023</code>) from the last <code>adc_read(0)</code> call. Writing any byte to <code>UDR0</code> clocks out a 9600-baud 8N1 frame on <code>TXD0</code>.</p>
+    </div>
+
+    <div class="section-title">02 / timer0 prescaler table <span>f_pwm = 16 MHz / (N &times; 256)</span></div>
+    <table class="data-table">
+      <tr><th>CS2:0</th><th>TCCR0 (PWM ON)</th><th>Prescaler (N)</th><th>PWM Frequency</th></tr>
+      <tr><td class="mono">000</td><td class="mono">0b00001000</td><td>Stopped</td><td>0 Hz (OFF)</td></tr>
+      <tr><td class="mono">001</td><td class="mono">0b00001001</td><td>/1</td><td>62,500 Hz</td></tr>
+      <tr><td class="mono">010</td><td class="mono">0b00001010</td><td>/8</td><td>7,813 Hz</td></tr>
+      <tr><td class="mono">011</td><td class="mono">0b00001011</td><td>/64</td><td>977 Hz</td></tr>
+      <tr><td class="mono">100</td><td class="mono">0b00001100</td><td>/256</td><td>244 Hz</td></tr>
+      <tr><td class="mono">101</td><td class="mono">0b00001101</td><td>/1024</td><td>61 Hz</td></tr>
+    </table>
+
+    <div class="section-title">03 / firmware c api &amp; virtual i2c sensor (0x76) <span>built-in hardware calls</span></div>
+    <table class="data-table">
+      <tr><th>Function / Vector</th><th>Behavior</th></tr>
+      <tr><td class="mono">void setup() / void loop()</td><td><code>setup()</code> runs once on boot; <code>loop()</code> repeats continuously while running.</td></tr>
+      <tr><td class="mono">ISR(INT0_vect) / ISR(INT1_vect)</td><td>Hardware interrupt handlers triggered on rising edge of <code>PD2</code> or <code>PD3</code>.</td></tr>
+      <tr><td class="mono">adc_read(0)</td><td>Samples the <code>ADC0 pot</code> slider (0..1023) and updates <code>ADCH</code> / <code>ADCL</code>.</td></tr>
+      <tr><td class="mono">uart_tx(byte) / uart_print(str)</td><td>Sends bytes on <code>UART TX</code> (LSB-first 8N1) and logs to the serial monitor.</td></tr>
+      <tr><td class="mono">i2c_read(0x76, reg)</td><td>Master read from virtual sensor <code>0x76</code>: reg <code>0xFA</code> = temperature (°C), reg <code>0xD0</code> = chip ID (<code>0x60</code>). Any other address returns NACK.</td></tr>
+      <tr><td class="mono">i2c_write(0x76, reg, val)</td><td>Writes a configuration byte to the virtual I2C device (e.g., <code>0xF4</code> ctrl register).</td></tr>
+      <tr><td class="mono">delay_ms(ms) / millis()</td><td>Non-blocking millisecond delay and uptime counter since reset.</td></tr>
+    </table>
+  </main>
+
+  <footer class="footer">
+    <span>regbench datasheet // RB-DS-08</span>
+    <span><a class="btn" href="labs.html">next: guided labs &rarr;</a></span>
+  </footer>
+</body>
+</html>
