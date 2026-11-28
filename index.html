@@ -11,7 +11,7 @@
     <a class="brand" href="index.html">
       <span class="dot"></span>
       <span>regbench</span>
-      <span class="rev">REV 1.2</span>
+      <span class="rev">REV 2.0</span>
     </a>
     <nav class="nav-links">
       <a href="index.html" class="active">overview</a>
@@ -36,15 +36,15 @@
       <div>
         <h1>Bare-metal registers, interrupts &amp; bus timing — <span>right in the browser.</span></h1>
         <p>
-          Most microcontroller learning tools hide what is actually happening inside the chip behind helper libraries like <code>digitalWrite()</code>. <strong>regbench</strong> goes the other way: you write direct register operations (<code>DDRB</code>, <code>PORTB</code>, <code>TCCR0</code>, <code>OCR0A</code>, <code>SREG</code>), flip individual hardware bits while code is running, and inspect the resulting electrical waveforms on a 4-channel logic analyzer.
+          Most microcontroller tools hide what actually happens inside silicon behind helper wrappers like <code>digitalWrite()</code>. <strong>regbench</strong> puts you directly on the registers: configure <code>DDRB</code>, <code>PORTB</code>, <code>TCCR0</code>, <code>OCR0A</code>, and <code>SREG</code>, toggle hardware bits mid-run, and watch real digital waveforms roll across a 4-channel logic analyzer.
         </p>
         <p>
-          Built as a zero-install lab bench for testing bitmasks, PWM prescalers, interrupt masking, and I2C/UART packet framing whenever you don't have a physical board and logic analyzer on your desk.
+          Built as a zero-install engineering desk for testing bitmasks, PWM prescalers, interrupt masking, and I2C/UART frames on desktop or mobile whenever a physical board isn't plugged in.
         </p>
         <div class="cta-row">
           <a class="btn btn-primary" href="workbench.html">launch live workbench &rarr;</a>
           <a class="btn" href="labs.html">try guided labs</a>
-          <a class="btn" href="datasheet.html">read register datasheet</a>
+          <a class="btn" href="datasheet.html">read datasheet</a>
         </div>
       </div>
 
@@ -52,36 +52,35 @@
       <div class="ic-box">
         <div class="ic-head">
           <span>U1: RB8-MCU16 (DIP-16)</span>
-          <span>click or hover any pin</span>
+          <span>tap or hover any pin</span>
         </div>
-        <svg class="ic-svg" viewBox="0 0 360 270" id="ic-diagram" aria-label="RB8 16-pin MCU pinout">
-          <!-- Silkscreen frame -->
-          <rect x="112" y="18" width="136" height="234" rx="4" fill="#171a18" stroke="#424d46" stroke-width="1.5"/>
-          <path d="M 164 18 A 16 16 0 0 0 196 18" fill="#0c0e0d" stroke="#424d46" stroke-width="1.5"/>
-          <circle cx="128" cy="34" r="3.5" fill="#e09f3e"/>
-          <text x="180" y="128" text-anchor="middle" fill="#e8e6df" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600">RB8-16</text>
-          <text x="180" y="146" text-anchor="middle" fill="#8f9690" font-family="IBM Plex Mono, monospace" font-size="9">16MHz · 5V</text>
-          <text x="180" y="160" text-anchor="middle" fill="#4ecdc4" font-family="IBM Plex Mono, monospace" font-size="8.5">REGBENCH SIM</text>
+        <svg class="ic-svg" viewBox="0 0 380 284" id="ic-diagram" aria-label="RB8 16-pin MCU pinout">
+          <rect x="118" y="18" width="144" height="248" rx="10" fill="#10121a" stroke="#485070" stroke-width="1.5"/>
+          <path d="M 172 18 A 18 18 0 0 0 208 18" fill="#030407" stroke="#485070" stroke-width="1.5"/>
+          <circle cx="136" cy="36" r="4.5" fill="#7b68ff"/>
+          <text x="190" y="132" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="600">RB8-16</text>
+          <text x="190" y="152" text-anchor="middle" fill="#8d94ad" font-family="IBM Plex Mono, monospace" font-size="10">16MHz · 5V</text>
+          <text x="190" y="168" text-anchor="middle" fill="#9b8cff" font-family="IBM Plex Mono, monospace" font-size="9.5">REGBENCH SIM</text>
 
           <!-- Left Pins 1..8 -->
-          <g class="pin-hit" data-pin="1"><rect class="pin-pad" x="92" y="32" width="20" height="12" fill="#424d46"/><text x="120" y="42" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">1</text><text class="pin-lbl" x="84" y="42" text-anchor="end" fill="#e05a47" font-family="IBM Plex Mono" font-size="10.5">VCC (+5V)</text></g>
-          <g class="pin-hit" data-pin="2"><rect class="pin-pad" x="92" y="60" width="20" height="12" fill="#424d46"/><text x="120" y="70" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">2</text><text class="pin-lbl" x="84" y="70" text-anchor="end" fill="#e8e6df" font-family="IBM Plex Mono" font-size="10.5">PB0 / GPIO</text></g>
-          <g class="pin-hit" data-pin="3"><rect class="pin-pad" x="92" y="88" width="20" height="12" fill="#424d46"/><text x="120" y="98" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">3</text><text class="pin-lbl" x="84" y="98" text-anchor="end" fill="#e8e6df" font-family="IBM Plex Mono" font-size="10.5">PB1..PB6</text></g>
-          <g class="pin-hit" data-pin="4"><rect class="pin-pad" x="92" y="116" width="20" height="12" fill="#424d46"/><text x="120" y="126" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">4</text><text class="pin-lbl" x="84" y="126" text-anchor="end" fill="#e8e6df" font-family="IBM Plex Mono" font-size="10.5">PB7 / ALARM</text></g>
-          <g class="pin-hit" data-pin="5"><rect class="pin-pad" x="92" y="144" width="20" height="12" fill="#424d46"/><text x="120" y="154" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">5</text><text class="pin-lbl" x="84" y="154" text-anchor="end" fill="#e05a47" font-family="IBM Plex Mono" font-size="10.5">PD2 / INT0</text></g>
-          <g class="pin-hit" data-pin="6"><rect class="pin-pad" x="92" y="172" width="20" height="12" fill="#424d46"/><text x="120" y="182" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">6</text><text class="pin-lbl" x="84" y="182" text-anchor="end" fill="#e05a47" font-family="IBM Plex Mono" font-size="10.5">PD3 / INT1</text></g>
-          <g class="pin-hit" data-pin="7"><rect class="pin-pad" x="92" y="200" width="20" height="12" fill="#424d46"/><text x="120" y="210" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">7</text><text class="pin-lbl" x="84" y="210" text-anchor="end" fill="#4ecdc4" font-family="IBM Plex Mono" font-size="10.5">ADC0 / IN</text></g>
-          <g class="pin-hit" data-pin="8"><rect class="pin-pad" x="92" y="228" width="20" height="12" fill="#424d46"/><text x="120" y="238" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">8</text><text class="pin-lbl" x="84" y="238" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">GND (0V)</text></g>
+          <g class="pin-hit" data-pin="1"><rect class="pin-pad" x="96" y="32" width="22" height="14" rx="3" fill="#2e354d"/><text x="126" y="43" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">1</text><text class="pin-lbl" x="88" y="43" text-anchor="end" fill="#ffffff" font-family="IBM Plex Mono" font-size="11.5">VCC (+5V)</text></g>
+          <g class="pin-hit" data-pin="2"><rect class="pin-pad" x="96" y="62" width="22" height="14" rx="3" fill="#2e354d"/><text x="126" y="73" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">2</text><text class="pin-lbl" x="88" y="73" text-anchor="end" fill="#d6dae8" font-family="IBM Plex Mono" font-size="11.5">PB0 / GPIO</text></g>
+          <g class="pin-hit" data-pin="3"><rect class="pin-pad" x="96" y="92" width="22" height="14" rx="3" fill="#2e354d"/><text x="126" y="103" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">3</text><text class="pin-lbl" x="88" y="103" text-anchor="end" fill="#d6dae8" font-family="IBM Plex Mono" font-size="11.5">PB1..PB6</text></g>
+          <g class="pin-hit" data-pin="4"><rect class="pin-pad" x="96" y="122" width="22" height="14" rx="3" fill="#2e354d"/><text x="126" y="133" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">4</text><text class="pin-lbl" x="88" y="133" text-anchor="end" fill="#d6dae8" font-family="IBM Plex Mono" font-size="11.5">PB7 / ALM</text></g>
+          <g class="pin-hit" data-pin="5"><rect class="pin-pad" x="96" y="152" width="22" height="14" rx="3" fill="#2e354d"/><text x="126" y="163" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">5</text><text class="pin-lbl" x="88" y="163" text-anchor="end" fill="#9b8cff" font-family="IBM Plex Mono" font-size="11.5">PD2 / INT0</text></g>
+          <g class="pin-hit" data-pin="6"><rect class="pin-pad" x="96" y="182" width="22" height="14" rx="3" fill="#2e354d"/><text x="126" y="193" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">6</text><text class="pin-lbl" x="88" y="193" text-anchor="end" fill="#9b8cff" font-family="IBM Plex Mono" font-size="11.5">PD3 / INT1</text></g>
+          <g class="pin-hit" data-pin="7"><rect class="pin-pad" x="96" y="212" width="22" height="14" rx="3" fill="#2e354d"/><text x="126" y="223" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">7</text><text class="pin-lbl" x="88" y="223" text-anchor="end" fill="#ffffff" font-family="IBM Plex Mono" font-size="11.5">ADC0 / IN</text></g>
+          <g class="pin-hit" data-pin="8"><rect class="pin-pad" x="96" y="242" width="22" height="14" rx="3" fill="#2e354d"/><text x="126" y="253" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">8</text><text class="pin-lbl" x="88" y="253" text-anchor="end" fill="#8d94ad" font-family="IBM Plex Mono" font-size="11.5">GND (0V)</text></g>
 
           <!-- Right Pins 16..9 -->
-          <g class="pin-hit" data-pin="16"><rect class="pin-pad" x="248" y="32" width="20" height="12" fill="#424d46"/><text x="240" y="42" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">16</text><text class="pin-lbl" x="276" y="42" fill="#e09f3e" font-family="IBM Plex Mono" font-size="10.5">OC0A / PWM</text></g>
-          <g class="pin-hit" data-pin="15"><rect class="pin-pad" x="248" y="60" width="20" height="12" fill="#424d46"/><text x="240" y="70" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">15</text><text class="pin-lbl" x="276" y="70" fill="#4ecdc4" font-family="IBM Plex Mono" font-size="10.5">TXD0 / UART</text></g>
-          <g class="pin-hit" data-pin="14"><rect class="pin-pad" x="248" y="88" width="20" height="12" fill="#424d46"/><text x="240" y="98" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">14</text><text class="pin-lbl" x="276" y="98" fill="#a78bfa" font-family="IBM Plex Mono" font-size="10.5">SCL / I2C</text></g>
-          <g class="pin-hit" data-pin="13"><rect class="pin-pad" x="248" y="116" width="20" height="12" fill="#424d46"/><text x="240" y="126" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">13</text><text class="pin-lbl" x="276" y="126" fill="#4ecdc4" font-family="IBM Plex Mono" font-size="10.5">SDA / I2C</text></g>
-          <g class="pin-hit" data-pin="12"><rect class="pin-pad" x="248" y="144" width="20" height="12" fill="#424d46"/><text x="240" y="154" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">12</text><text class="pin-lbl" x="276" y="154" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">AREF (5V)</text></g>
-          <g class="pin-hit" data-pin="11"><rect class="pin-pad" x="248" y="172" width="20" height="12" fill="#424d46"/><text x="240" y="182" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">11</text><text class="pin-lbl" x="276" y="182" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">XTAL1 16M</text></g>
-          <g class="pin-hit" data-pin="10"><rect class="pin-pad" x="248" y="200" width="20" height="12" fill="#424d46"/><text x="240" y="210" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">10</text><text class="pin-lbl" x="276" y="210" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">RESET#</text></g>
-          <g class="pin-hit" data-pin="9"><rect class="pin-pad" x="248" y="228" width="20" height="12" fill="#424d46"/><text x="240" y="238" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">9</text><text class="pin-lbl" x="276" y="238" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">AGND</text></g>
+          <g class="pin-hit" data-pin="16"><rect class="pin-pad" x="262" y="32" width="22" height="14" rx="3" fill="#2e354d"/><text x="254" y="43" text-anchor="end" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">16</text><text class="pin-lbl" x="292" y="43" fill="#9b8cff" font-family="IBM Plex Mono" font-size="11.5">OC0A / PWM</text></g>
+          <g class="pin-hit" data-pin="15"><rect class="pin-pad" x="262" y="62" width="22" height="14" rx="3" fill="#2e354d"/><text x="254" y="73" text-anchor="end" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">15</text><text class="pin-lbl" x="292" y="73" fill="#ffffff" font-family="IBM Plex Mono" font-size="11.5">TXD0 / UART</text></g>
+          <g class="pin-hit" data-pin="14"><rect class="pin-pad" x="262" y="92" width="22" height="14" rx="3" fill="#2e354d"/><text x="254" y="103" text-anchor="end" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">14</text><text class="pin-lbl" x="292" y="103" fill="#9b8cff" font-family="IBM Plex Mono" font-size="11.5">SCL / I2C</text></g>
+          <g class="pin-hit" data-pin="13"><rect class="pin-pad" x="262" y="122" width="22" height="14" rx="3" fill="#2e354d"/><text x="254" y="133" text-anchor="end" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">13</text><text class="pin-lbl" x="292" y="133" fill="#ffffff" font-family="IBM Plex Mono" font-size="11.5">SDA / I2C</text></g>
+          <g class="pin-hit" data-pin="12"><rect class="pin-pad" x="262" y="152" width="22" height="14" rx="3" fill="#2e354d"/><text x="254" y="163" text-anchor="end" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">12</text><text class="pin-lbl" x="292" y="163" fill="#8d94ad" font-family="IBM Plex Mono" font-size="11.5">AREF (5V)</text></g>
+          <g class="pin-hit" data-pin="11"><rect class="pin-pad" x="262" y="182" width="22" height="14" rx="3" fill="#2e354d"/><text x="254" y="193" text-anchor="end" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">11</text><text class="pin-lbl" x="292" y="193" fill="#8d94ad" font-family="IBM Plex Mono" font-size="11.5">XTAL1 16M</text></g>
+          <g class="pin-hit" data-pin="10"><rect class="pin-pad" x="262" y="212" width="22" height="14" rx="3" fill="#2e354d"/><text x="254" y="223" text-anchor="end" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">10</text><text class="pin-lbl" x="292" y="223" fill="#8d94ad" font-family="IBM Plex Mono" font-size="11.5">RESET#</text></g>
+          <g class="pin-hit" data-pin="9"><rect class="pin-pad" x="262" y="242" width="22" height="14" rx="3" fill="#2e354d"/><text x="254" y="253" text-anchor="end" fill="#8d94ad" font-family="IBM Plex Mono" font-size="10">9</text><text class="pin-lbl" x="292" y="253" fill="#8d94ad" font-family="IBM Plex Mono" font-size="11.5">AGND</text></g>
         </svg>
         <div class="pin-readout" id="pin-readout">
           <strong>PIN 16 — OC0A (Timer0 PWM Output)</strong>
@@ -100,7 +99,7 @@
       <div class="flow-step">
         <div class="num">STEP 02</div>
         <h4>Inspect &amp; Flip Bits</h4>
-        <p>Every register updates live in binary &amp; hex. Click any bit mid-run to inject faults or test masking (like clearing <code>SREG</code> bit 7).</p>
+        <p>Every register updates live in binary &amp; hex. Tap any bit mid-run to inject faults or test masking (like clearing <code>SREG</code> bit 7).</p>
       </div>
       <div class="flow-step">
         <div class="num">STEP 03</div>
@@ -129,7 +128,7 @@
       <div class="card">
         <div class="card-ref">CONCEPT // PROTOCOLS</div>
         <h3>Real Frame Decoding</h3>
-        <p>Instead of printing fake logs, calling <code>i2c_read(0x76, 0xFA)</code> clocks out actual <code>START</code>, 7-bit address + R/W, <code>ACK/NACK</code>, repeated start, data, and <code>STOP</code> edges.</p>
+        <p>Calling <code>i2c_read(0x76, 0xFA)</code> clocks out actual <code>START</code>, 7-bit address + R/W, <code>ACK/NACK</code>, repeated start, data, and <code>STOP</code> edges on the analyzer.</p>
       </div>
     </section>
 
@@ -158,7 +157,7 @@
 
   <footer class="footer">
     <span>regbench // browser-based 8-bit mcu &amp; protocol bench</span>
-    <span>pure html / css / js &middot; no backend required</span>
+    <span>pure html / css / js &middot; works on desktop &amp; mobile</span>
   </footer>
 
   <script>
