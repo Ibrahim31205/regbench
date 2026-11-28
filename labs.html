@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>labs — regbench</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="doc-page">
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <span class="dot"></span>
+      <span>regbench</span>
+      <span class="rev">REV 1.2</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">overview</a>
+      <a href="workbench.html">workbench</a>
+      <a href="datasheet.html">datasheet</a>
+      <a href="labs.html" class="active">labs</a>
+    </nav>
+    <a class="btn btn-primary" href="workbench.html">open workbench &rarr;</a>
+  </header>
+
+  <main class="container">
+    <div class="spec-strip">
+      <span>LAB MANUAL: <b>4 HANDS-ON EXPERIMENTS</b></span>
+      <span>DIFFICULTY: <b>INTRO &rarr; PROTOCOL DEBUG</b></span>
+      <span>TIP: <b>EACH BUTTON LOADS ITS PRESET DIRECTLY</b></span>
+    </div>
+
+    <article class="lab-card">
+      <div class="lab-top">
+        <div>
+          <div class="lab-tag">LAB 01 // GPIO DIRECTION &amp; BIT-BANGING</div>
+          <h2>Hi-Z Floating Pins vs. Push-Pull Outputs</h2>
+        </div>
+        <a class="btn btn-primary" href="workbench.html?preset=manual">launch in workbench &rarr;</a>
+      </div>
+      <p>Learn why setting an output latch (<code>PORTB</code>) does nothing on bare-metal silicon until the direction register (<code>DDRB</code>) enables the output driver.</p>
+      <ol class="lab-steps">
+        <li>Open preset <strong>04 (manual)</strong>. Notice LEDs <code>PB4..PB7</code> have dashed borders marked <code>Z</code> (high-impedance), while <code>PB0..PB3</code> show solid <code>0</code> or <code>1</code>.</li>
+        <li>In the <strong>Register Bank</strong>, click bit 7 of <code>PORTB</code> to set it to <code>1</code>. Watch <code>PB7</code> — it stays <code>Z</code>.</li>
+        <li>Now click bit 7 of <code>DDRB</code> to switch <code>PB7</code> into output mode. The LED lights up immediately.</li>
+        <li>Try setting <code>TCCR0</code> bit 3 (<code>PWM</code>) + bit 0 (<code>CS0</code>) and flipping bits in <code>OCR0A</code> to spin the motor manually without writing a single line of code.</li>
+      </ol>
+      <div class="lab-check">
+        <strong>what to verify</strong>
+        Changing <code>DDRB</code> from <code>0x0F</code> to <code>0xFF</code> turns all dashed <code>Z</code> indicators into active driven pins.
+      </div>
+    </article>
+
+    <article class="lab-card">
+      <div class="lab-top">
+        <div>
+          <div class="lab-tag">LAB 02 // TIMER0 PWM &amp; EXTERNAL INTERRUPTS</div>
+          <h2>Analog Speed Control + Live IRQ Masking</h2>
+        </div>
+        <a class="btn btn-primary" href="workbench.html?preset=pwm-int0">launch in workbench &rarr;</a>
+      </div>
+      <p>Combine a 10-bit ADC read, hardware PWM compare match (<code>OCR0A</code>), and an edge-triggered external interrupt.</p>
+      <ol class="lab-steps">
+        <li>Drag the <code>ADC0 pot</code> slider and watch <code>ADCH</code>/<code>ADCL</code>, <code>OCR0A</code>, the motor RPM, and the yellow <code>OC0A PWM</code> pulse width scale together.</li>
+        <li>Click <code>INT0 (PD2)</code> to fire <code>ISR(INT0_vect)</code>. The motor halts, <code>PB7</code> toggles, and <code>IRQ:STOP</code> prints over UART.</li>
+        <li>In the Register Bank, click bit 7 (<code>I</code>) in <code>SREG</code> to set it to <code>0</code> (equivalent to calling <code>cli()</code> in AVR-GCC).</li>
+        <li>Press <code>INT0 (PD2)</code> again. The red pulse appears on the logic analyzer, but the CPU ignores it because global interrupts are masked.</li>
+      </ol>
+      <div class="lab-check">
+        <strong>what to verify</strong>
+        The status text next to <code>INT0</code> reports <code>INT0 masked</code> when <code>SREG.I = 0</code>, and resumes incrementing the ISR counter once you flip bit 7 back to <code>1</code>.
+      </div>
+    </article>
+
+    <article class="lab-card">
+      <div class="lab-top">
+        <div>
+          <div class="lab-tag">LAB 03 // I2C PROTOCOL DECODING</div>
+          <h2>Capture a Complete 0x76 Sensor Read Frame</h2>
+        </div>
+        <a class="btn btn-primary" href="workbench.html?preset=i2c-temp">launch in workbench &rarr;</a>
+      </div>
+      <p>Use the logic analyzer's single-shot bus trigger to freeze and inspect a multi-byte I2C register read transaction.</p>
+      <ol class="lab-steps">
+        <li>Launch preset <strong>02 (i2c sensor)</strong>. The logic analyzer automatically probes <code>I2C SCL</code> and <code>I2C SDA</code>.</li>
+        <li>Slide <code>I2C 0x76 temp</code> above <code>60°C</code> — watch the fan ramp up and <code>PB7</code> light up as an over-temp alarm.</li>
+        <li>Click <code>trig: bus</code> in the analyzer bar (turns copper while armed). Within half a second it will auto-freeze on the next transaction.</li>
+        <li>Read the decoded tags along <code>I2C SDA</code>: <code>S</code> &rarr; <code>0x76 W</code> &rarr; <code>A</code> &rarr; <code>0xFA</code> &rarr; <code>A</code> &rarr; <code>Sr</code> &rarr; <code>0x76 R</code> &rarr; <code>A</code> &rarr; <em>temp hex</em> &rarr; <code>N</code> &rarr; <code>P</code>.</li>
+      </ol>
+      <div class="lab-check">
+        <strong>bonus challenge</strong>
+        Edit <code>0x76</code> to <code>0x50</code> in <code>firmware.c</code> and hit <code>run</code>. Re-trigger the bus and confirm the slave stops acknowledging (red <code>N</code> tag right after address).
+      </div>
+    </article>
+
+    <article class="lab-card">
+      <div class="lab-top">
+        <div>
+          <div class="lab-tag">LAB 04 // CUSTOM FIRMWARE CHALLENGE</div>
+          <h2>Build a 3.5V Over-Voltage Watchdog</h2>
+        </div>
+        <div class="mini-btns">
+          <button id="copy-lab4">copy code</button>
+          <a class="btn btn-primary" href="workbench.html?preset=manual">open workbench &rarr;</a>
+        </div>
+      </div>
+      <p>Copy this firmware into <code>firmware.c</code>, click <code>run</code>, and drag <code>ADC0 pot</code> past <code>3.50V</code> to trigger a flashing LED alarm and UART alert burst.</p>
+      <pre class="code-block" id="lab4-code">// Over-voltage watchdog: trip alarm above 3.50V (ADC > 716)
+void setup() {
+  DDRB  = 0xFF;        // All Port B pins outputs
+  TCCR0 = 0b00001011;  // Timer0 PWM (/64)
+  SREG  |= (1 << 7);   // Global interrupts ON
+  EIMSK |= (1 << 0);   // Enable INT0
+  uart_print("WATCHDOG ARMED\n");
+}
+
+ISR(INT0_vect) {
+  uart_print("DIAG OK\n");
+}
+
+void loop() {
+  uint16_t raw = adc_read(0);
+  if (raw > 716) {
+    PORTB ^= 0xFF;     // Strobe all 8 LEDs
+    OCR0A = 240;       // Max cooling fan
+    uart_print("ALERT >3.5V\n");
+  } else {
+    PORTB = 0x01;      // PB0 steady safe indicator
+    OCR0A = 32;        // Idle fan
+  }
+  delay_ms(200);
+}</pre>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span>regbench lab manual // 4 experiments</span>
+    <span><a class="btn btn-primary" href="workbench.html">open workbench &rarr;</a></span>
+  </footer>
+
+  <script>
+    const btn = document.getElementById('copy-lab4');
+    btn.addEventListener('click', async () => {
+      const txt = document.getElementById('lab4-code').textContent;
+      try {
+        await navigator.clipboard.writeText(txt);
+        btn.textContent = 'copied!';
+        setTimeout(() => { btn.textContent = 'copy code'; }, 1500);
+      } catch {
+        prompt('Copy code:', txt);
+      }
+    });
+  </script>
+</body>
+</html>
