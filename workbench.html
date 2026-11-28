@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>workbench — regbench</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-page">
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <span class="dot" id="mcu-dot"></span>
+      <span>regbench</span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="index.html">overview</a>
+      <a href="workbench.html" class="active">workbench</a>
+      <a href="datasheet.html">datasheet</a>
+      <a href="labs.html">labs</a>
+    </nav>
+
+    <div class="controls">
+      <select id="preset-sel">
+        <option value="pwm-int0">01: pwm motor + int0 irq</option>
+        <option value="i2c-temp">02: i2c sensor (0x76) + fan</option>
+        <option value="uart-chase">03: portb chase + uart tx</option>
+        <option value="manual">04: blank (manual bit-bang)</option>
+      </select>
+      <button id="btn-run" class="primary">run</button>
+      <button id="btn-reset">reset</button>
+    </div>
+
+    <div class="meta" id="mcu-status">stopped · 16MHz · 0 isr</div>
+  </header>
+
+  <div class="hint-bar" id="hint-bar">
+    <span class="hint-tag">active lab</span>
+    <span id="hint-text"></span>
+    <div class="hint-actions">
+      <a class="btn" href="labs.html">guided labs</a>
+      <a class="btn" href="datasheet.html">register map</a>
+      <button id="hint-close" title="dismiss">&times;</button>
+    </div>
+  </div>
+
+  <main class="bench">
+    <div class="upper">
+      <!-- Left: Bare-metal C editor + UART monitor -->
+      <section class="pane editor-pane">
+        <div class="pane-head">
+          <span>firmware.c</span>
+          <span class="muted" id="compile-msg">ready</span>
+        </div>
+        <textarea id="code-editor" spellcheck="false"></textarea>
+        <div class="api-bar">
+          regs: DDRB PORTB PIND TCCR0 OCR0A SREG EIMSK UDR0 &middot; fn: adc_read(ch) uart_tx(b) uart_print(s) i2c_read(addr,reg) delay_ms(t)
+        </div>
+        <div class="serial-box">
+          <div class="pane-head">
+            <span>uart0 monitor (9600 8N1)</span>
+            <div class="mini-btns">
+              <button id="uart-hex">hex: off</button>
+              <button id="uart-clear">clear</button>
+            </div>
+          </div>
+          <pre id="serial-out"></pre>
+        </div>
+      </section>
+
+      <!-- Middle: Live clickable register bitfields -->
+      <section class="pane reg-pane">
+        <div class="pane-head">
+          <span>register bank (click bits to toggle)</span>
+          <span class="muted">addr / bin / hex</span>
+        </div>
+        <div id="reg-list" class="reg-list"></div>
+        <div class="reg-info" id="reg-info">hover any register or bit to inspect its function</div>
+      </section>
+
+      <!-- Right: Virtual hardware peripherals -->
+      <section class="pane hw-pane">
+        <div class="pane-head">
+          <span>hardware bench</span>
+          <span class="muted">5.0V rail</span>
+        </div>
+
+        <div class="hw-block">
+          <div class="hw-label">
+            <span>port b leds (PB7..PB0)</span>
+            <span class="muted">Z = Hi-Z (DDRB=0)</span>
+          </div>
+          <div id="led-bank" class="led-bank"></div>
+        </div>
+
+        <div class="hw-block">
+          <div class="hw-label">
+            <span>port d hardware inputs</span>
+            <span class="muted" id="irq-note">press to assert pin</span>
+          </div>
+          <div class="btn-row">
+            <button id="hw-int0" class="hw-btn">INT0 (PD2)</button>
+            <button id="hw-int1" class="hw-btn">BTN1 (PD3)</button>
+          </div>
+        </div>
+
+        <div class="hw-block">
+          <div class="hw-label">
+            <span>timer0 pwm actuator (OC0A)</span>
+            <span class="muted" id="pwm-info">OFF · 0%</span>
+          </div>
+          <div class="motor-wrap">
+            <canvas id="motor-canvas" width="220" height="86"></canvas>
+          </div>
+        </div>
+
+        <div class="hw-block">
+          <div class="hw-label">
+            <span>analog / i2c sensors</span>
+          </div>
+          <label class="sensor-row">
+            <span>ADC0 pot</span>
+            <input type="range" id="adc0-slider" min="0" max="1023" value="560">
+            <span id="adc0-val">2.74V</span>
+          </label>
+          <label class="sensor-row">
+            <span>I2C 0x76 temp</span>
+            <input type="range" id="temp-slider" min="15" max="85" value="36">
+            <span id="temp-val">36°C</span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom: 4-Channel Logic Analyzer -->
+    <section class="analyzer-pane">
+      <div class="pane-head">
+        <div class="la-left">
+          <span>logic analyzer</span>
+          <select id="la-mode">
+            <option value="mcu">probes: OC0A / PB0 / INT0 / UART TX</option>
+            <option value="i2c">probes: I2C SCL / I2C SDA / OC0A / INT0</option>
+          </select>
+        </div>
+        <div class="mini-btns">
+          <button id="la-trig">trig: bus</button>
+          <button id="la-hold">hold</button>
+          <button id="la-clear">clear</button>
+        </div>
+      </div>
+      <div class="la-wrap" id="la-wrap">
+        <canvas id="la-canvas"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/mcu.js"></script>
+  <script src="js/analyzer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
