@@ -3,208 +3,197 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>reglab</title>
+  <title>regbench — 8-bit MCU &amp; Bus Analyzer</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="doc-page">
   <header class="topbar">
-    <div class="brand">
-      <span class="dot" id="mcu-dot"></span>
-      <span>reglab</span>
-      <span class="sub">8-bit mcu + logic analyzer</span>
-    </div>
-
-    <div class="controls">
-      <select id="preset-sel">
-        <option value="pwm-int0">01: pwm motor + int0 irq</option>
-        <option value="i2c-temp">02: i2c sensor (0x76) + fan</option>
-        <option value="uart-chase">03: portb chase + uart tx</option>
-        <option value="manual">04: blank (manual bit-bang)</option>
-      </select>
-      <button id="btn-run" class="primary">run</button>
-      <button id="btn-reset">reset</button>
-      <button id="btn-guide">? guide</button>
-    </div>
-
-    <div class="meta" id="mcu-status">stopped · 16MHz · 0 isr</div>
+    <a class="brand" href="index.html">
+      <span class="dot"></span>
+      <span>regbench</span>
+      <span class="rev">REV 1.2</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html" class="active">overview</a>
+      <a href="workbench.html">workbench</a>
+      <a href="datasheet.html">datasheet</a>
+      <a href="labs.html">labs</a>
+    </nav>
+    <a class="btn btn-primary" href="workbench.html">open workbench &rarr;</a>
   </header>
 
-  <div class="hint-bar" id="hint-bar">
-    <span class="hint-tag">tip</span>
-    <span id="hint-text"></span>
-    <div class="hint-actions">
-      <button id="hint-open-guide">how this works</button>
-      <button id="hint-close" title="dismiss">×</button>
-    </div>
-  </div>
-
-  <main class="bench">
-    <div class="upper">
-      <!-- Left: Bare-metal C editor + UART monitor -->
-      <section class="pane editor-pane">
-        <div class="pane-head">
-          <span>firmware.c</span>
-          <span class="muted" id="compile-msg">ready</span>
-        </div>
-        <textarea id="code-editor" spellcheck="false"></textarea>
-        <div class="api-bar">
-          regs: DDRB PORTB PIND TCCR0 OCR0A SREG EIMSK UDR0 · fn: adc_read(ch) uart_tx(b) uart_print(s) i2c_read(addr,reg) delay_ms(t)
-        </div>
-        <div class="serial-box">
-          <div class="pane-head">
-            <span>uart0 monitor (9600 8N1)</span>
-            <div class="mini-btns">
-              <button id="uart-hex">hex: off</button>
-              <button id="uart-clear">clear</button>
-            </div>
-          </div>
-          <pre id="serial-out"></pre>
-        </div>
-      </section>
-
-      <!-- Middle: Live clickable register bitfields -->
-      <section class="pane reg-pane">
-        <div class="pane-head">
-          <span>register bank (click bits to toggle)</span>
-          <span class="muted">addr / bin / hex</span>
-        </div>
-        <div id="reg-list" class="reg-list"></div>
-        <div class="reg-info" id="reg-info">hover any register or bit to see what it does</div>
-      </section>
-
-      <!-- Right: Virtual hardware peripherals -->
-      <section class="pane hw-pane">
-        <div class="pane-head">
-          <span>hardware bench</span>
-          <span class="muted">5.0V rail</span>
-        </div>
-
-        <div class="hw-block">
-          <div class="hw-label">
-            <span>port b leds (PB7..PB0)</span>
-            <span class="muted">Z = Hi-Z (DDRB=0)</span>
-          </div>
-          <div id="led-bank" class="led-bank"></div>
-        </div>
-
-        <div class="hw-block">
-          <div class="hw-label">
-            <span>port d hardware inputs</span>
-            <span class="muted" id="irq-note">press to assert pin</span>
-          </div>
-          <div class="btn-row">
-            <button id="hw-int0" class="hw-btn">INT0 (PD2)</button>
-            <button id="hw-int1" class="hw-btn">BTN1 (PD3)</button>
-          </div>
-        </div>
-
-        <div class="hw-block">
-          <div class="hw-label">
-            <span>timer0 pwm actuator (OC0A)</span>
-            <span class="muted" id="pwm-info">OFF · 0%</span>
-          </div>
-          <div class="motor-wrap">
-            <canvas id="motor-canvas" width="220" height="86"></canvas>
-          </div>
-        </div>
-
-        <div class="hw-block">
-          <div class="hw-label">
-            <span>analog / i2c sensors</span>
-          </div>
-          <label class="sensor-row">
-            <span>ADC0 pot</span>
-            <input type="range" id="adc0-slider" min="0" max="1023" value="560">
-            <span id="adc0-val">2.74V</span>
-          </label>
-          <label class="sensor-row">
-            <span>I2C 0x76 temp</span>
-            <input type="range" id="temp-slider" min="15" max="85" value="36">
-            <span id="temp-val">36°C</span>
-          </label>
-        </div>
-      </section>
+  <main class="container">
+    <div class="spec-strip">
+      <span>DOC: <b>RB-DS-08</b></span>
+      <span>CORE: <b>8-BIT AVR-STYLE</b></span>
+      <span>SYSCLK: <b>16 MHz</b></span>
+      <span>RAIL: <b>5.0V</b></span>
+      <span>BUS: <b>UART 8N1 / I2C (0x76)</b></span>
+      <span>ADC: <b>10-BIT SAR</b></span>
     </div>
 
-    <!-- Bottom: 4-Channel Logic Analyzer -->
-    <section class="analyzer-pane">
-      <div class="pane-head">
-        <div class="la-left">
-          <span>logic analyzer</span>
-          <select id="la-mode">
-            <option value="mcu">probes: OC0A / PB0 / INT0 / UART TX</option>
-            <option value="i2c">probes: I2C SCL / I2C SDA / OC0A / INT0</option>
-          </select>
-        </div>
-        <div class="mini-btns">
-          <button id="la-trig">trig: bus</button>
-          <button id="la-hold">hold</button>
-          <button id="la-clear">clear</button>
+    <section class="hero">
+      <div>
+        <h1>Bare-metal registers, interrupts &amp; bus timing — <span>right in the browser.</span></h1>
+        <p>
+          Most microcontroller learning tools hide what is actually happening inside the chip behind helper libraries like <code>digitalWrite()</code>. <strong>regbench</strong> goes the other way: you write direct register operations (<code>DDRB</code>, <code>PORTB</code>, <code>TCCR0</code>, <code>OCR0A</code>, <code>SREG</code>), flip individual hardware bits while code is running, and inspect the resulting electrical waveforms on a 4-channel logic analyzer.
+        </p>
+        <p>
+          Built as a zero-install lab bench for testing bitmasks, PWM prescalers, interrupt masking, and I2C/UART packet framing whenever you don't have a physical board and logic analyzer on your desk.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="workbench.html">launch live workbench &rarr;</a>
+          <a class="btn" href="labs.html">try guided labs</a>
+          <a class="btn" href="datasheet.html">read register datasheet</a>
         </div>
       </div>
-      <div class="la-wrap" id="la-wrap">
-        <canvas id="la-canvas"></canvas>
+
+      <!-- Interactive 16-pin DIP Package -->
+      <div class="ic-box">
+        <div class="ic-head">
+          <span>U1: RB8-MCU16 (DIP-16)</span>
+          <span>click or hover any pin</span>
+        </div>
+        <svg class="ic-svg" viewBox="0 0 360 270" id="ic-diagram" aria-label="RB8 16-pin MCU pinout">
+          <!-- Silkscreen frame -->
+          <rect x="112" y="18" width="136" height="234" rx="4" fill="#171a18" stroke="#424d46" stroke-width="1.5"/>
+          <path d="M 164 18 A 16 16 0 0 0 196 18" fill="#0c0e0d" stroke="#424d46" stroke-width="1.5"/>
+          <circle cx="128" cy="34" r="3.5" fill="#e09f3e"/>
+          <text x="180" y="128" text-anchor="middle" fill="#e8e6df" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600">RB8-16</text>
+          <text x="180" y="146" text-anchor="middle" fill="#8f9690" font-family="IBM Plex Mono, monospace" font-size="9">16MHz · 5V</text>
+          <text x="180" y="160" text-anchor="middle" fill="#4ecdc4" font-family="IBM Plex Mono, monospace" font-size="8.5">REGBENCH SIM</text>
+
+          <!-- Left Pins 1..8 -->
+          <g class="pin-hit" data-pin="1"><rect class="pin-pad" x="92" y="32" width="20" height="12" fill="#424d46"/><text x="120" y="42" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">1</text><text class="pin-lbl" x="84" y="42" text-anchor="end" fill="#e05a47" font-family="IBM Plex Mono" font-size="10.5">VCC (+5V)</text></g>
+          <g class="pin-hit" data-pin="2"><rect class="pin-pad" x="92" y="60" width="20" height="12" fill="#424d46"/><text x="120" y="70" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">2</text><text class="pin-lbl" x="84" y="70" text-anchor="end" fill="#e8e6df" font-family="IBM Plex Mono" font-size="10.5">PB0 / GPIO</text></g>
+          <g class="pin-hit" data-pin="3"><rect class="pin-pad" x="92" y="88" width="20" height="12" fill="#424d46"/><text x="120" y="98" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">3</text><text class="pin-lbl" x="84" y="98" text-anchor="end" fill="#e8e6df" font-family="IBM Plex Mono" font-size="10.5">PB1..PB6</text></g>
+          <g class="pin-hit" data-pin="4"><rect class="pin-pad" x="92" y="116" width="20" height="12" fill="#424d46"/><text x="120" y="126" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">4</text><text class="pin-lbl" x="84" y="126" text-anchor="end" fill="#e8e6df" font-family="IBM Plex Mono" font-size="10.5">PB7 / ALARM</text></g>
+          <g class="pin-hit" data-pin="5"><rect class="pin-pad" x="92" y="144" width="20" height="12" fill="#424d46"/><text x="120" y="154" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">5</text><text class="pin-lbl" x="84" y="154" text-anchor="end" fill="#e05a47" font-family="IBM Plex Mono" font-size="10.5">PD2 / INT0</text></g>
+          <g class="pin-hit" data-pin="6"><rect class="pin-pad" x="92" y="172" width="20" height="12" fill="#424d46"/><text x="120" y="182" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">6</text><text class="pin-lbl" x="84" y="182" text-anchor="end" fill="#e05a47" font-family="IBM Plex Mono" font-size="10.5">PD3 / INT1</text></g>
+          <g class="pin-hit" data-pin="7"><rect class="pin-pad" x="92" y="200" width="20" height="12" fill="#424d46"/><text x="120" y="210" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">7</text><text class="pin-lbl" x="84" y="210" text-anchor="end" fill="#4ecdc4" font-family="IBM Plex Mono" font-size="10.5">ADC0 / IN</text></g>
+          <g class="pin-hit" data-pin="8"><rect class="pin-pad" x="92" y="228" width="20" height="12" fill="#424d46"/><text x="120" y="238" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">8</text><text class="pin-lbl" x="84" y="238" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">GND (0V)</text></g>
+
+          <!-- Right Pins 16..9 -->
+          <g class="pin-hit" data-pin="16"><rect class="pin-pad" x="248" y="32" width="20" height="12" fill="#424d46"/><text x="240" y="42" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">16</text><text class="pin-lbl" x="276" y="42" fill="#e09f3e" font-family="IBM Plex Mono" font-size="10.5">OC0A / PWM</text></g>
+          <g class="pin-hit" data-pin="15"><rect class="pin-pad" x="248" y="60" width="20" height="12" fill="#424d46"/><text x="240" y="70" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">15</text><text class="pin-lbl" x="276" y="70" fill="#4ecdc4" font-family="IBM Plex Mono" font-size="10.5">TXD0 / UART</text></g>
+          <g class="pin-hit" data-pin="14"><rect class="pin-pad" x="248" y="88" width="20" height="12" fill="#424d46"/><text x="240" y="98" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">14</text><text class="pin-lbl" x="276" y="98" fill="#a78bfa" font-family="IBM Plex Mono" font-size="10.5">SCL / I2C</text></g>
+          <g class="pin-hit" data-pin="13"><rect class="pin-pad" x="248" y="116" width="20" height="12" fill="#424d46"/><text x="240" y="126" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">13</text><text class="pin-lbl" x="276" y="126" fill="#4ecdc4" font-family="IBM Plex Mono" font-size="10.5">SDA / I2C</text></g>
+          <g class="pin-hit" data-pin="12"><rect class="pin-pad" x="248" y="144" width="20" height="12" fill="#424d46"/><text x="240" y="154" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">12</text><text class="pin-lbl" x="276" y="154" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">AREF (5V)</text></g>
+          <g class="pin-hit" data-pin="11"><rect class="pin-pad" x="248" y="172" width="20" height="12" fill="#424d46"/><text x="240" y="182" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">11</text><text class="pin-lbl" x="276" y="182" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">XTAL1 16M</text></g>
+          <g class="pin-hit" data-pin="10"><rect class="pin-pad" x="248" y="200" width="20" height="12" fill="#424d46"/><text x="240" y="210" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">10</text><text class="pin-lbl" x="276" y="210" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">RESET#</text></g>
+          <g class="pin-hit" data-pin="9"><rect class="pin-pad" x="248" y="228" width="20" height="12" fill="#424d46"/><text x="240" y="238" text-anchor="end" fill="#8f9690" font-family="IBM Plex Mono" font-size="9">9</text><text class="pin-lbl" x="276" y="238" fill="#8f9690" font-family="IBM Plex Mono" font-size="10.5">AGND</text></g>
+        </svg>
+        <div class="pin-readout" id="pin-readout">
+          <strong>PIN 16 — OC0A (Timer0 PWM Output)</strong>
+          <span>Driven by hardware Timer0 when TCCR0 bit 3 is 1 and prescaler bits CS2:0 &gt; 0. Duty cycle = OCR0A / 255. Wired to the DC motor and LA channel 1.</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title">01 / how the workbench works <span>signal path from code to probe</span></div>
+    <section class="flow">
+      <div class="flow-step">
+        <div class="num">STEP 01</div>
+        <h4>Write Firmware</h4>
+        <p>Write C-style <code>setup()</code>, <code>loop()</code>, and <code>ISR(INT0_vect)</code> routines using standard bitwise ops (<code>|=</code>, <code>&amp;= ~</code>, <code>^=</code>).</p>
+      </div>
+      <div class="flow-step">
+        <div class="num">STEP 02</div>
+        <h4>Inspect &amp; Flip Bits</h4>
+        <p>Every register updates live in binary &amp; hex. Click any bit mid-run to inject faults or test masking (like clearing <code>SREG</code> bit 7).</p>
+      </div>
+      <div class="flow-step">
+        <div class="num">STEP 03</div>
+        <h4>Drive Peripherals</h4>
+        <p><code>PORTB</code> drives 8 LEDs (showing dashed <code>Z</code> if <code>DDRB</code> is 0). Timer0 spins a PWM motor; sliders feed ADC0 and I2C sensor <code>0x76</code>.</p>
+      </div>
+      <div class="flow-step">
+        <div class="num">STEP 04</div>
+        <h4>Capture Bus Traces</h4>
+        <p>Watch live PWM, GPIO, INT0, UART 8N1, and I2C <code>SCL/SDA</code> waveforms. Hit <code>trig: bus</code> to freeze and read decoded frames.</p>
+      </div>
+    </section>
+
+    <div class="section-title">02 / why this is useful <span>practical embedded concepts covered</span></div>
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-ref">CONCEPT // GPIO</div>
+        <h3>Hi-Z vs. Push-Pull</h3>
+        <p>Forgetting to set a direction register is the #1 bare-metal mistake. Here, writing to <code>PORTB</code> while <code>DDRB=0</code> leaves the LED floating (<code>Z</code>) until you enable output mode.</p>
+      </div>
+      <div class="card">
+        <div class="card-ref">CONCEPT // INTERRUPTS</div>
+        <h3>Hardware IRQ Masking</h3>
+        <p>Pressing <code>INT0</code> only jumps into your ISR when both the global enable (<code>SREG.I</code>) and local mask (<code>EIMSK.I0</code>) are set—just like real AVR/ARM silicon.</p>
+      </div>
+      <div class="card">
+        <div class="card-ref">CONCEPT // PROTOCOLS</div>
+        <h3>Real Frame Decoding</h3>
+        <p>Instead of printing fake logs, calling <code>i2c_read(0x76, 0xFA)</code> clocks out actual <code>START</code>, 7-bit address + R/W, <code>ACK/NACK</code>, repeated start, data, and <code>STOP</code> edges.</p>
+      </div>
+    </section>
+
+    <div class="section-title">03 / where to start <span>pick a page</span></div>
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-ref">PAGE // WORKBENCH</div>
+        <h3>Live MCU Bench</h3>
+        <p>Jump straight into the interactive simulator with 4 built-in firmware presets ready to run.</p>
+        <div class="cta-row"><a class="btn btn-primary" href="workbench.html">open workbench &rarr;</a></div>
+      </div>
+      <div class="card">
+        <div class="card-ref">PAGE // DATASHEET</div>
+        <h3>Register &amp; API Reference</h3>
+        <p>Look up exact bit positions for <code>DDRB</code>, <code>TCCR0</code>, <code>SREG</code>, prescaler frequencies, and sensor <code>0x76</code> addresses.</p>
+        <div class="cta-row"><a class="btn" href="datasheet.html">view datasheet &rarr;</a></div>
+      </div>
+      <div class="card">
+        <div class="card-ref">PAGE // LABS</div>
+        <h3>4 Guided Experiments</h3>
+        <p>Follow step-by-step embedded labs with one-click preset launches and oscilloscope verification checklists.</p>
+        <div class="cta-row"><a class="btn" href="labs.html">start lab 01 &rarr;</a></div>
       </div>
     </section>
   </main>
 
-  <!-- Quick Guide Modal -->
-  <div class="modal-backdrop hidden" id="guide-modal">
-    <div class="modal">
-      <div class="pane-head">
-        <span>reglab — quick guide</span>
-        <button id="guide-close">close (esc)</button>
-      </div>
-      <div class="modal-body">
-        <p class="lead">
-          <strong>reglab</strong> is a browser-based 8-bit microcontroller bench. Write bare-metal C-style firmware, flip hardware register bits live, interact with virtual peripherals, and inspect real UART/I2C/PWM waveforms on the logic analyzer below.
-        </p>
+  <footer class="footer">
+    <span>regbench // browser-based 8-bit mcu &amp; protocol bench</span>
+    <span>pure html / css / js &middot; no backend required</span>
+  </footer>
 
-        <div class="guide-grid">
-          <div class="guide-card">
-            <div class="guide-title">1. firmware.c + uart0</div>
-            <p>Runs a C-like subset with <code>setup()</code>, <code>loop()</code>, and hardware interrupts (<code>ISR(INT0_vect)</code>). Edit the code and click <code>run</code> to flash and restart.</p>
-          </div>
-          <div class="guide-card">
-            <div class="guide-title">2. register bank</div>
-            <p>Shows live 8-bit hardware registers. Click any writable bit to toggle it mid-run—even while firmware is active. Hover a register to read its bit mapping.</p>
-          </div>
-          <div class="guide-card">
-            <div class="guide-title">3. hardware bench</div>
-            <p>LEDs reflect <code>PORTB</code> (dashed <code>Z</code> means <code>DDRB</code> bit is 0 / Hi-Z). Press <code>INT0</code> to fire external interrupts, or drag ADC0 and the virtual <code>0x76</code> I2C temp sensor.</p>
-          </div>
-          <div class="guide-card">
-            <div class="guide-title">4. logic analyzer</div>
-            <p>Captures live digital traces for PWM, GPIO, INT0, UART TX, and I2C (<code>SCL</code>/<code>SDA</code>). Click <code>trig: bus</code> to arm a single-shot freeze on the next UART or I2C frame.</p>
-          </div>
-        </div>
+  <script>
+    const PIN_DOCS = {
+      1:  ['PIN 1 — VCC (+5.0V Rail)', 'Simulated logic supply rail. Also serves as full-scale reference for the 10-bit ADC (1023 = 5.00V).'],
+      2:  ['PIN 2 — PB0 (GPIO / LA Probe)', 'Port B bit 0. Controlled by DDRB[0] and PORTB[0]. Directly tapped by Logic Analyzer channel 2 in MCU mode.'],
+      3:  ['PIN 3 — PB1..PB6 (Port B Bus)', 'General-purpose push-pull outputs on the LED bank. Leave DDRB bits at 0 to inspect high-impedance (Z) behavior.'],
+      4:  ['PIN 4 — PB7 (MSB / Alarm LED)', 'Port B bit 7. Used in presets 01 and 02 as an interrupt status toggle and >60°C over-temperature alarm.'],
+      5:  ['PIN 5 — PD2 / INT0 (External IRQ0)', 'Connected to the INT0 pushbutton on the bench. Fires ISR(INT0_vect) on rising edge when SREG.I and EIMSK.I0 are set.'],
+      6:  ['PIN 6 — PD3 / INT1 (External IRQ1)', 'Connected to BTN1 on the bench. Readable via PIND bit 3 and triggers ISR(INT1_vect) when EIMSK.I1 is set.'],
+      7:  ['PIN 7 — ADC0 (10-bit Analog Input)', 'Wired to the ADC0 pot slider (0–5.00V). Calling adc_read(0) returns 0..1023 and updates ADCH/ADCL registers.'],
+      8:  ['PIN 8 — GND (0V Reference)', 'Common digital ground reference for Port B LEDs, pushbuttons, and logic analyzer probes.'],
+      9:  ['PIN 9 — AGND (Analog Ground)', 'Analog reference ground for the 10-bit SAR ADC block.'],
+      10: ['PIN 10 — RESET# (Active-Low Reset)', 'Triggered by the Reset button in the workbench toolbar; clears all registers to 0x00 and halts execution.'],
+      11: ['PIN 11 — XTAL1 (16 MHz Clock)', 'Nominal 16 MHz system oscillator used to compute Timer0 Fast PWM frequencies: 16MHz / (Prescaler × 256).'],
+      12: ['PIN 12 — AREF (5.0V ADC Ref)', 'Analog reference voltage used to scale ADC0 counts into volts on the hardware bench display.'],
+      13: ['PIN 13 — SDA (I2C Serial Data)', 'Bidirectional data line wired to virtual temp sensor 0x76. Decoded live into S/ADDR/ACK/DATA/P bubbles in I2C probe mode.'],
+      14: ['PIN 14 — SCL (I2C Serial Clock)', 'Clock line driven by the MCU master during i2c_read() and i2c_write() transactions.'],
+      15: ['PIN 15 — TXD0 (UART0 9600 8N1)', 'Serial transmit pin fed by UDR0, uart_tx(), and uart_print(). Sends 1 start bit, 8 LSB-first data bits, and 1 stop bit.'],
+      16: ['PIN 16 — OC0A (Timer0 PWM Output)', 'Driven by hardware Timer0 when TCCR0 bit 3 is 1 and prescaler bits CS2:0 > 0. Duty cycle = OCR0A / 255. Wired to DC motor & LA Ch1.']
+    };
 
-        <div class="guide-section">
-          <div class="guide-title">things to try right away</div>
-          <ul class="try-list">
-            <li><strong>Test Hi-Z outputs:</strong> Pick preset <code>04 (manual)</code>. Click bits in <code>PORTB</code> vs <code>DDRB</code>—LEDs only drive <code>0</code>/<code>1</code> when their <code>DDRB</code> direction bit is <code>1</code>.</li>
-            <li><strong>Mask an interrupt live:</strong> On preset <code>01</code>, press <code>INT0 (PD2)</code> to toggle the motor. Now click bit <code>7 (I)</code> in <code>SREG</code> to set it to <code>0</code> and press <code>INT0</code> again—the IRQ is now blocked.</li>
-            <li><strong>Inspect a decoded I2C frame:</strong> Switch to preset <code>02 (i2c sensor)</code> and click <code>trig: bus</code> on the logic analyzer. It will freeze on the next read from <code>0x76</code> showing <code>S</code>, <code>ADDR</code>, <code>ACK</code>, <code>DATA</code>, and <code>P</code>.</li>
-          </ul>
-        </div>
-
-        <div class="guide-section">
-          <div class="guide-title">firmware api cheat sheet</div>
-          <table class="ref-table">
-            <tr><td><code>DDRB / PORTB</code></td><td>Port B direction (1=out, 0=Hi-Z) and output latch (PB7..PB0)</td></tr>
-            <tr><td><code>TCCR0 / OCR0A</code></td><td>Timer0 control (bit 3=PWM, bits 2:0=prescaler) and duty (0..255)</td></tr>
-            <tr><td><code>SREG / EIMSK</code></td><td>Global IRQ enable (<code>SREG</code> bit 7) and INT0/INT1 mask (<code>EIMSK</code> bits 0..1)</td></tr>
-            <tr><td><code>adc_read(0)</code></td><td>Reads 10-bit ADC0 pot (0..1023) and updates <code>ADCH</code>/<code>ADCL</code></td></tr>
-            <tr><td><code>uart_tx(b) / uart_print(s)</code></td><td>Transmits 9600 8N1 frames on UART TX and serial monitor</td></tr>
-            <tr><td><code>i2c_read(0x76, 0xFA)</code></td><td>Reads virtual temp sensor (°C); reg <code>0xD0</code> returns chip ID <code>0x60</code></td></tr>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="js/mcu.js"></script>
-  <script src="js/analyzer.js"></script>
-  <script src="js/main.js"></script>
+    const readout = document.getElementById('pin-readout');
+    const pins = document.querySelectorAll('.pin-hit');
+    function selectPin(el) {
+      pins.forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      const [title, desc] = PIN_DOCS[el.dataset.pin];
+      readout.innerHTML = `<strong>${title}</strong><span>${desc}</span>`;
+    }
+    pins.forEach(el => {
+      el.addEventListener('mouseenter', () => selectPin(el));
+      el.addEventListener('click', () => selectPin(el));
+    });
+    document.querySelector('[data-pin="16"]').classList.add('active');
+  </script>
 </body>
 </html>
