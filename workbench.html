@@ -21,7 +21,7 @@
     </nav>
 
     <div class="controls">
-      <select id="preset-sel">
+      <select id="preset-sel" aria-label="Firmware preset">
         <option value="pwm-int0">01: pwm motor + int0 irq</option>
         <option value="i2c-temp">02: i2c sensor (0x76) + fan</option>
         <option value="uart-chase">03: portb chase + uart tx</option>
@@ -38,8 +38,8 @@
     <span class="hint-tag">active lab</span>
     <span id="hint-text"></span>
     <div class="hint-actions">
-      <a class="btn" href="labs.html">guided labs</a>
-      <a class="btn" href="datasheet.html">register map</a>
+      <a class="btn" href="labs.html">labs</a>
+      <a class="btn" href="datasheet.html">datasheet</a>
       <button id="hint-close" title="dismiss">&times;</button>
     </div>
   </div>
@@ -52,7 +52,7 @@
           <span>firmware.c</span>
           <span class="muted" id="compile-msg">ready</span>
         </div>
-        <textarea id="code-editor" spellcheck="false"></textarea>
+        <textarea id="code-editor" spellcheck="false" aria-label="Firmware C editor"></textarea>
         <div class="api-bar">
           regs: DDRB PORTB PIND TCCR0 OCR0A SREG EIMSK UDR0 &middot; fn: adc_read(ch) uart_tx(b) uart_print(s) i2c_read(addr,reg) delay_ms(t)
         </div>
@@ -71,11 +71,11 @@
       <!-- Middle: Live clickable register bitfields -->
       <section class="pane reg-pane">
         <div class="pane-head">
-          <span>register bank (click bits to toggle)</span>
+          <span>register bank (tap bits to toggle)</span>
           <span class="muted">addr / bin / hex</span>
         </div>
         <div id="reg-list" class="reg-list"></div>
-        <div class="reg-info" id="reg-info">hover any register or bit to inspect its function</div>
+        <div class="reg-info" id="reg-info">hover or tap any register bit to inspect its function</div>
       </section>
 
       <!-- Right: Virtual hardware peripherals -->
@@ -110,7 +110,7 @@
             <span class="muted" id="pwm-info">OFF · 0%</span>
           </div>
           <div class="motor-wrap">
-            <canvas id="motor-canvas" width="220" height="86"></canvas>
+            <canvas id="motor-canvas" width="260" height="102"></canvas>
           </div>
         </div>
 
@@ -137,7 +137,7 @@
       <div class="pane-head">
         <div class="la-left">
           <span>logic analyzer</span>
-          <select id="la-mode">
+          <select id="la-mode" aria-label="Logic analyzer probe set">
             <option value="mcu">probes: OC0A / PB0 / INT0 / UART TX</option>
             <option value="i2c">probes: I2C SCL / I2C SDA / OC0A / INT0</option>
           </select>
