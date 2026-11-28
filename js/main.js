@@ -79,7 +79,7 @@ void loop() {
   delay_ms(160);
 }`,
 
-    'manual': `// Blank firmware — click bits directly in the Register Bank
+    'manual': `// Blank firmware — tap bits directly in the Register Bank
 // Try setting DDRB bits to 1, then toggling PORTB bits,
 // or enable TCCR0 PWM (bit 3 + bit 0) and adjust OCR0A.
 void setup() {
@@ -94,9 +94,9 @@ void loop() {
 
   const PRESET_HINTS = {
     'pwm-int0': 'Drag ADC0 pot to control motor PWM, press INT0 (PD2) to toggle run/stop, or clear SREG bit 7 to mask the interrupt.',
-    'i2c-temp': 'Drag I2C 0x76 temp past 60°C for the PB7 alarm, or click "trig: bus" below to freeze and inspect a decoded I2C read frame.',
-    'uart-chase': 'PB0..PB7 scans across the LEDs while streaming ASCII digits over UART TX. Click "trig: bus" or toggle "hex: on" to inspect.',
-    'manual': 'Click bits in DDRB (output enable) and PORTB (LED state) to see Hi-Z vs driven outputs, or enable TCCR0 PWM manually.'
+    'i2c-temp': 'Drag I2C 0x76 temp past 60°C for the PB7 alarm, or tap "trig: bus" below to freeze and inspect a decoded I2C read frame.',
+    'uart-chase': 'PB0..PB7 scans across the LEDs while streaming ASCII digits over UART TX. Tap "trig: bus" or toggle "hex: on" to inspect.',
+    'manual': 'Tap bits in DDRB (output enable) and PORTB (LED state) to see Hi-Z vs driven outputs, or enable TCCR0 PWM manually.'
   };
 
   const editor = document.getElementById('code-editor');
@@ -150,12 +150,16 @@ void loop() {
       const btn = document.createElement('button');
       btn.className = 'bit-btn' + (def.ro ? ' ro' : '');
       btn.innerHTML = `0<span>${def.bits[7 - b]}</span>`;
-      btn.addEventListener('mouseenter', () => {
+      const showBitInfo = () => {
         const tag = def.bits[7 - b];
-        regInfo.textContent = `${def.name} bit ${b}${tag !== '-' ? ` [${tag}]` : ''} — ${def.desc}${def.ro ? ' (read-only)' : ' (click to toggle)'}`;
-      });
+        regInfo.textContent = `${def.name} bit ${b}${tag !== '-' ? ` [${tag}]` : ''} — ${def.desc}${def.ro ? ' (read-only)' : ' (tap to toggle)'}`;
+      };
+      btn.addEventListener('mouseenter', showBitInfo);
       if (!def.ro) {
-        btn.addEventListener('click', () => MCU.toggleBit(def.name, b));
+        btn.addEventListener('click', () => {
+          MCU.toggleBit(def.name, b);
+          showBitInfo();
+        });
       }
       group.appendChild(btn);
       bitBtns[b] = btn;
@@ -171,7 +175,7 @@ void loop() {
   }
 
   regList.addEventListener('mouseleave', () => {
-    regInfo.textContent = 'hover any register or bit to inspect its function';
+    regInfo.textContent = 'hover or tap any register bit to inspect its function';
   });
 
   // Build 8x Port B LEDs
@@ -232,55 +236,67 @@ void loop() {
     laHold.textContent = 'held';
   };
 
+  // Pointer events work cleanly on both desktop mouse and mobile touch
   function bindHwBtn(id, bit) {
     const el = document.getElementById(id);
-    const down = (e) => { e.preventDefault(); el.classList.add('pressed'); MCU.setPinD(bit, 1); };
-    const up = () => { el.classList.remove('pressed'); MCU.setPinD(bit, 0); };
-    el.addEventListener('mousedown', down);
-    el.addEventListener('mouseup', up);
-    el.addEventListener('mouseleave', up);
-    el.addEventListener('touchstart', down);
-    el.addEventListener('touchend', up);
+    const down = (e) => {
+      e.preventDefault();
+      el.classList.add('pressed');
+      MCU.setPinD(bit, 1);
+    };
+    const up = () => {
+      if (!el.classList.contains('pressed')) return;
+      el.classList.remove('pressed');
+      MCU.setPinD(bit, 0);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointerleave', up);
+    el.addEventListener('pointercancel', up);
   }
   bindHwBtn('hw-int0', 2);
   bindHwBtn('hw-int1', 3);
 
   function drawMotor(pwm) {
     const w = motorCanvas.width, h = motorCanvas.height;
-    mCtx.fillStyle = '#0c0e0d';
+    mCtx.fillStyle = '#030407';
     mCtx.fillRect(0, 0, w, h);
 
-    const cx = 48, cy = h / 2, r = 28;
+    const cx = 52, cy = h / 2, r = 34;
     rotorAngle += pwm.duty * 0.42;
 
-    mCtx.strokeStyle = pwm.enabled ? '#4ecdc4' : '#2c332e';
-    mCtx.lineWidth = 2;
+    // Stator ring
+    mCtx.strokeStyle = pwm.enabled ? '#ffffff' : '#262b3d';
+    mCtx.lineWidth = 2.2;
     mCtx.beginPath(); mCtx.arc(cx, cy, r, 0, Math.PI * 2); mCtx.stroke();
 
-    mCtx.strokeStyle = pwm.enabled ? '#e09f3e' : '#4a524c';
-    mCtx.lineWidth = 3;
+    // Spinning rotor blades
+    mCtx.strokeStyle = pwm.enabled ? '#7b68ff' : '#404760';
+    mCtx.lineWidth = 3.5;
     for (let i = 0; i < 3; i++) {
       const a = rotorAngle + (i * Math.PI * 2) / 3;
       mCtx.beginPath();
       mCtx.moveTo(cx, cy);
-      mCtx.lineTo(cx + Math.cos(a) * (r - 5), cy + Math.sin(a) * (r - 5));
+      mCtx.lineTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6));
       mCtx.stroke();
     }
-    mCtx.beginPath(); mCtx.arc(cx, cy, 4, 0, Math.PI * 2);
-    mCtx.fillStyle = '#e8e6df'; mCtx.fill();
+    mCtx.beginPath(); mCtx.arc(cx, cy, 5, 0, Math.PI * 2);
+    mCtx.fillStyle = '#ffffff'; mCtx.fill();
 
+    // Duty bar + RPM readout
     const rpm = Math.round(pwm.duty * 3600);
     const pct = Math.round(pwm.duty * 100);
-    mCtx.fillStyle = '#8f9690';
-    mCtx.font = '10px IBM Plex Mono, ui-monospace, monospace';
-    mCtx.fillText(`DUTY  ${pct}%`, 94, 24);
-    mCtx.fillText(`SPEED ${rpm} RPM`, 94, 42);
-    mCtx.fillText(`FREQ  ${pwm.freqHz} Hz`, 94, 60);
+    mCtx.fillStyle = '#d6dae8';
+    mCtx.font = '500 12px IBM Plex Mono, ui-monospace, monospace';
+    mCtx.fillText(`DUTY  ${pct}%`, 104, 28);
+    mCtx.fillText(`SPEED ${rpm} RPM`, 104, 49);
+    mCtx.fillStyle = '#8d94ad';
+    mCtx.fillText(`FREQ  ${pwm.freqHz} Hz`, 104, 70);
 
-    mCtx.fillStyle = '#1f2320';
-    mCtx.fillRect(94, 68, 114, 7);
-    mCtx.fillStyle = '#e09f3e';
-    mCtx.fillRect(94, 68, Math.round(114 * pwm.duty), 7);
+    mCtx.fillStyle = '#181c28';
+    mCtx.fillRect(104, 80, 140, 8);
+    mCtx.fillStyle = '#7b68ff';
+    mCtx.fillRect(104, 80, Math.round(140 * pwm.duty), 8);
   }
 
   function frame() {
@@ -380,7 +396,6 @@ void loop() {
 
   Analyzer.init(document.getElementById('la-canvas'), document.getElementById('la-wrap'));
 
-  // Allow direct links like workbench.html?preset=i2c-temp from labs.html
   const requested = new URLSearchParams(window.location.search).get('preset');
   loadPreset(requested || 'pwm-int0');
   requestAnimationFrame(frame);
