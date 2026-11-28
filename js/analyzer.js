@@ -1,20 +1,19 @@
 window.RegLab = window.RegLab || {};
 
 window.RegLab.Analyzer = (() => {
-  const FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  const FONT = 'IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
   const BUF = 440;
-  const BIT_W = 5; // samples per UART bit
+  const BIT_W = 5;
 
   let canvas, wrap, ctx;
-  let width = 800, height = 200;
-  let mode = 'mcu'; // 'mcu' | 'i2c'
+  let width = 800, height = 220;
+  let mode = 'mcu';
   let held = false;
   let armed = false;
   let trigCountdown = -1;
   let sampleIdx = 0;
   let pwmPhase = 0;
 
-  // Ring buffers for each signal
   const sig = {
     pwm:  new Uint8Array(BUF),
     pb0:  new Uint8Array(BUF),
@@ -24,11 +23,10 @@ window.RegLab.Analyzer = (() => {
     sda:  new Uint8Array(BUF).fill(1)
   };
 
-  // Pending protocol bitstreams + decoded tags
   let uartQueue = [];
-  let i2cQueue = []; // { scl, sda }
-  let uartTags = []; // { start, end, text, color }
-  let i2cTags = [];  // { start, end, text, color }
+  let i2cQueue = [];
+  let uartTags = [];
+  let i2cTags = [];
 
   function init(canvasEl, wrapEl) {
     canvas = canvasEl;
@@ -61,10 +59,10 @@ window.RegLab.Analyzer = (() => {
     const base = sampleIdx + uartQueue.length;
     const pushBit = (b) => { for (let i = 0; i < BIT_W; i++) uartQueue.push(b); };
 
-    pushBit(0); // START
-    for (let i = 0; i < 8; i++) pushBit((byte >> i) & 1); // LSB first
-    pushBit(1); // STOP
-    pushBit(1); // inter-frame idle gap
+    pushBit(0);
+    for (let i = 0; i < 8; i++) pushBit((byte >> i) & 1);
+    pushBit(1);
+    pushBit(1);
 
     const ch = (byte >= 32 && byte <= 126) ? ` '${String.fromCharCode(byte)}'` : '';
     const hex = '0x' + byte.toString(16).padStart(2, '0').toUpperCase();
@@ -72,7 +70,7 @@ window.RegLab.Analyzer = (() => {
       start: base,
       end: base + BIT_W * 10,
       text: `${hex}${ch}`,
-      color: '#f59e0b'
+      color: '#ffffff'
     });
 
     if (armed && mode === 'mcu' && trigCountdown < 0) trigCountdown = 150;
@@ -80,10 +78,9 @@ window.RegLab.Analyzer = (() => {
 
   function pushI2c(tx) {
     if (i2cQueue.length > 420) return;
-    const H = 3; // samples per half-clock
+    const H = 3;
     const put = (scl, sda, n = H) => { for (let i = 0; i < n; i++) i2cQueue.push({ scl, sda }); };
     const mark = () => sampleIdx + i2cQueue.length;
-
     const addTag = (s, e, text, color) => i2cTags.push({ start: s, end: e, text, color });
 
     const clockByte = (val, ackLow, label, col) => {
@@ -98,37 +95,34 @@ window.RegLab.Analyzer = (() => {
       const ackBit = ackLow ? 0 : 1;
       put(0, ackBit);
       put(1, ackBit);
-      addTag(as, mark(), ackLow ? 'A' : 'N', ackLow ? '#34d399' : '#f87171');
+      addTag(as, mark(), ackLow ? 'A' : 'N', ackLow ? '#ffffff' : '#ff5c72');
     };
 
-    // START
     const st = mark();
     put(1, 1, 2); put(1, 0, 3); put(0, 0, 2);
-    addTag(st, mark(), 'S', '#38bdf8');
+    addTag(st, mark(), 'S', '#9b8cff');
 
     const aHex = '0x' + tx.addr.toString(16).padStart(2, '0').toUpperCase();
     const rHex = '0x' + tx.reg.toString(16).padStart(2, '0').toUpperCase();
     const vHex = '0x' + tx.val.toString(16).padStart(2, '0').toUpperCase();
 
-    clockByte((tx.addr << 1) | 0, tx.ack, `${aHex} W`, '#f59e0b');
+    clockByte((tx.addr << 1) | 0, tx.ack, `${aHex} W`, '#ffffff');
     if (tx.ack) {
-      clockByte(tx.reg, true, rHex, '#a78bfa');
+      clockByte(tx.reg, true, rHex, '#9b8cff');
       if (tx.type === 'write') {
-        clockByte(tx.val, true, vHex, '#34d399');
+        clockByte(tx.val, true, vHex, '#ffffff');
       } else {
-        // Repeated START
         const sr = mark();
         put(0, 1, 2); put(1, 1, 2); put(1, 0, 3); put(0, 0, 2);
-        addTag(sr, mark(), 'Sr', '#38bdf8');
-        clockByte((tx.addr << 1) | 1, true, `${aHex} R`, '#f59e0b');
-        clockByte(tx.val, false, vHex, '#34d399');
+        addTag(sr, mark(), 'Sr', '#9b8cff');
+        clockByte((tx.addr << 1) | 1, true, `${aHex} R`, '#ffffff');
+        clockByte(tx.val, false, vHex, '#c7c0ff');
       }
     }
 
-    // STOP
     const sp = mark();
     put(0, 0, 2); put(1, 0, 3); put(1, 1, 6);
-    addTag(sp, mark(), 'P', '#f87171');
+    addTag(sp, mark(), 'P', '#8d94ad');
 
     if (armed && mode === 'i2c' && trigCountdown < 0) trigCountdown = 260;
   }
@@ -158,7 +152,6 @@ window.RegLab.Analyzer = (() => {
     sig.sda[idx] = i2c.sda;
     sampleIdx++;
 
-    // Prune off-screen tags
     const oldest = sampleIdx - BUF - 20;
     while (uartTags.length && uartTags[0].end < oldest) uartTags.shift();
     while (i2cTags.length && i2cTags[0].end < oldest) i2cTags.shift();
@@ -175,17 +168,16 @@ window.RegLab.Analyzer = (() => {
   }
 
   function drawChannel(row, count, label, arr, color, tags) {
-    const leftW = 92;
+    const leftW = width < 520 ? 82 : 108;
     const rowH = height / count;
     const y0 = row * rowH;
-    const hiY = y0 + rowH * 0.34;
-    const loY = y0 + rowH * 0.80;
+    const hiY = y0 + rowH * 0.38;
+    const loY = y0 + rowH * 0.82;
     const plotW = width - leftW - 8;
 
-    // Row divider + label gutter
-    ctx.fillStyle = '#12151a';
+    ctx.fillStyle = '#0d0f17';
     ctx.fillRect(0, y0, leftW, rowH);
-    ctx.strokeStyle = '#1d222b';
+    ctx.strokeStyle = '#1e2233';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, y0 + rowH);
@@ -195,12 +187,11 @@ window.RegLab.Analyzer = (() => {
     ctx.stroke();
 
     ctx.fillStyle = color;
-    ctx.font = `11px ${FONT}`;
+    ctx.font = `600 ${width < 520 ? 10.5 : 12}px ${FONT}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, 10, y0 + rowH * 0.55);
+    ctx.fillText(label, 10, y0 + rowH * 0.54);
 
-    // Digital square waveform
     const startSample = Math.max(0, sampleIdx - BUF);
     const n = Math.min(BUF, sampleIdx);
     if (n < 2) return;
@@ -219,12 +210,11 @@ window.RegLab.Analyzer = (() => {
       prevVal = v;
     }
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Protocol decode bubbles
     if (!tags || !tags.length) return;
-    ctx.font = `10px ${FONT}`;
+    ctx.font = `600 10.5px ${FONT}`;
     ctx.textAlign = 'center';
     for (const t of tags) {
       const sOff = t.start - startSample;
@@ -233,17 +223,17 @@ window.RegLab.Analyzer = (() => {
       const x1 = leftW + (Math.max(0, sOff) / (BUF - 1)) * plotW;
       const x2 = leftW + (Math.min(BUF - 1, eOff) / (BUF - 1)) * plotW;
       const bw = x2 - x1;
-      if (bw < 8) continue;
+      if (bw < 9) continue;
 
-      ctx.fillStyle = '#151922';
+      ctx.fillStyle = '#141726';
       ctx.strokeStyle = t.color;
       ctx.lineWidth = 1;
-      ctx.fillRect(x1 + 1, y0 + 3, bw - 2, 14);
-      ctx.strokeRect(x1 + 1, y0 + 3, bw - 2, 14);
+      ctx.fillRect(x1 + 1, y0 + 3, bw - 2, 16);
+      ctx.strokeRect(x1 + 1, y0 + 3, bw - 2, 16);
 
-      if (bw >= 12) {
+      if (bw >= 14) {
         ctx.fillStyle = t.color;
-        ctx.fillText(t.text, x1 + bw / 2, y0 + 10);
+        ctx.fillText(t.text, x1 + bw / 2, y0 + 11.5);
       }
     }
   }
@@ -254,29 +244,29 @@ window.RegLab.Analyzer = (() => {
       stepSample(mcu);
     }
 
-    ctx.fillStyle = '#0b0d10';
+    ctx.fillStyle = '#030407';
     ctx.fillRect(0, 0, width, height);
 
-    // Vertical timebase grid
-    ctx.strokeStyle = '#141820';
+    const leftW = width < 520 ? 82 : 108;
+    ctx.strokeStyle = '#131622';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = 92; x < width; x += 48) {
+    for (let x = leftW; x < width; x += 52) {
       ctx.moveTo(x, 0);
       ctx.lineTo(x, height);
     }
     ctx.stroke();
 
     if (mode === 'mcu') {
-      drawChannel(0, 4, 'OC0A PWM', sig.pwm, '#f59e0b', null);
-      drawChannel(1, 4, 'PB0 GPIO', sig.pb0, '#34d399', null);
-      drawChannel(2, 4, 'PD2 INT0', sig.int0, '#f87171', null);
-      drawChannel(3, 4, 'UART TX',  sig.tx, '#38bdf8', uartTags);
+      drawChannel(0, 4, 'OC0A PWM', sig.pwm,  '#8b7dff', null);
+      drawChannel(1, 4, 'PB0 GPIO', sig.pb0,  '#ffffff', null);
+      drawChannel(2, 4, 'PD2 INT0', sig.int0, '#c2b9ff', null);
+      drawChannel(3, 4, 'UART TX',  sig.tx,   '#7b68ff', uartTags);
     } else {
-      drawChannel(0, 4, 'I2C SCL',  sig.scl, '#a78bfa', null);
-      drawChannel(1, 4, 'I2C SDA',  sig.sda, '#38bdf8', i2cTags);
-      drawChannel(2, 4, 'OC0A PWM', sig.pwm, '#f59e0b', null);
-      drawChannel(3, 4, 'PD2 INT0', sig.int0, '#f87171', null);
+      drawChannel(0, 4, 'I2C SCL',  sig.scl,  '#8b7dff', null);
+      drawChannel(1, 4, 'I2C SDA',  sig.sda,  '#ffffff', i2cTags);
+      drawChannel(2, 4, 'OC0A PWM', sig.pwm,  '#c2b9ff', null);
+      drawChannel(3, 4, 'PD2 INT0', sig.int0, '#8d94ad', null);
     }
   }
 
